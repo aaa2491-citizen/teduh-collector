@@ -1,0 +1,30 @@
+{
+  "passed": [
+    "Model health",
+    "Four saved-model cards",
+    "Explicit reliability",
+    "Invalid model date",
+    "Unsupported horizon",
+    "Weather requires location",
+    "Routes require origin and destination",
+    "Neon reachable",
+    "Nationwide location endpoint",
+    "Melawai resolved",
+    "Invalid pagination",
+    "Unknown location",
+    "Archived weather endpoint",
+    "Archived forecasts labelled",
+    "Available historical slots",
+    "Exact time boundaries",
+    "No mixed issue grids",
+    "Static direct-district route",
+    "Missing forecasts explicit",
+    "Outside-Jakarta catalog",
+    "Outside-region weather without transport",
+    "Outside-region demand hidden"
+  ],
+  "check_count": 22,
+  "database_checked": true,
+  "live_refresh_tested": false,
+  "database_writes": false
+}

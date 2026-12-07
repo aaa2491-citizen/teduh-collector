@@ -1,0 +1,48 @@
+{
+  "model_version": "ols_calendar_20261207T013147922726Z",
+  "training_data_through": "2026-09-30",
+  "input_rows": 3876,
+  "refit_eligible_rows": {
+    "mrt": 969,
+    "transjakarta_network": 969,
+    "krl": 948,
+    "lrt": 969
+  },
+  "model_file_bytes": 4018,
+  "handoff_zip_bytes": 5632,
+  "final_evaluation_splits": {
+    "train": {
+      "first": "2024-02-05",
+      "last": "2026-04-03",
+      "calendar_days": 789
+    },
+    "tune": {
+      "first": "2026-04-04",
+      "last": "2026-06-02",
+      "calendar_days": 60
+    },
+    "calibration": {
+      "first": "2026-06-03",
+      "last": "2026-08-01",
+      "calendar_days": 60
+    },
+    "test": {
+      "first": "2026-08-02",
+      "last": "2026-09-30",
+      "calendar_days": 60
+    }
+  },
+  "family_fixed_before_final_test": "calendar-only OLS",
+  "post_evaluation_refit": true,
+  "serving_accuracy_not_independently_measured_after_refit": true,
+  "database_writes": false,
+  "inference_retrains": false,
+  "latency": {
+    "load_and_first_prediction_ms": 0.11370799984433688,
+    "prediction_calls": 500,
+    "median_prediction_ms": 0.008999999408842996,
+    "p95_prediction_ms": 0.018127099792764053,
+    "includes": "Local predictor plus response-copy work; mix of cold/warm date-cache calls",
+    "excludes": "HTTP, weather, database, internet and frontend rendering"
+  }
+}

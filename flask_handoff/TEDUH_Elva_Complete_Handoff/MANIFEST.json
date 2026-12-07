@@ -1,0 +1,148 @@
+{
+  "package": "TEDUH complete Flask backend handoff",
+  "model_version": "ols_calendar_20261207T013147922726Z",
+  "secrets_included": false,
+  "source_input_rows": 3876,
+  "source_input_csv_bytes": 474372,
+  "database_migration_required": false,
+  "checks": 22,
+  "live_refresh_tested_in_this_package": false,
+  "files": [
+    {
+      "file": ".env.example",
+      "bytes": 342,
+      "sha256": "f46e3cf58dff0d1192d0431458b3d3b89d1cda392807fd6c847ad429c5153a27"
+    },
+    {
+      "file": ".gitignore",
+      "bytes": 55,
+      "sha256": "1bb8065ef4e7e4113b20c89812645a98bb02ee5f055db65ad5d8a71a87b68410"
+    },
+    {
+      "file": "AGENT_HANDOFF.md",
+      "bytes": 4549,
+      "sha256": "388fe4838a7fc6498f78631ae8b841b4939706677b0660c88e965800da09d9af"
+    },
+    {
+      "file": "README_START_HERE.md",
+      "bytes": 11708,
+      "sha256": "9b71d7493928b50e8d939b555ca5da79c99de63a27a8267e2c0943c955f66adb"
+    },
+    {
+      "file": "app.py",
+      "bytes": 215,
+      "sha256": "f43d05bd4e428c1469bbf3a00fd93f354def818825c201b34a55b96f856ec968"
+    },
+    {
+      "file": "evidence/export_parity_checks.csv",
+      "bytes": 171,
+      "sha256": "584f556041f79f29853aeb079d014d553b5621c5f40d23988477faa259e45ec2"
+    },
+    {
+      "file": "evidence/final_test_band_coverage.csv",
+      "bytes": 452,
+      "sha256": "1d7b4d587bec30d26355d4c7b49bded3c3fd81fcc4161f030a0aa9ff9d4c85e8"
+    },
+    {
+      "file": "evidence/final_test_comparison.csv",
+      "bytes": 833,
+      "sha256": "e052c84e08bf1d1eeb56bf79ee43081d8eb6980e711bf64b10022ca5771a63b4"
+    },
+    {
+      "file": "evidence/final_test_metrics.csv",
+      "bytes": 1181,
+      "sha256": "757fd2e17a19e7aa9222bd5db0db0005ccd619e141a58346e941c8dc7ec345d5"
+    },
+    {
+      "file": "evidence/final_test_quality.csv",
+      "bytes": 128,
+      "sha256": "545366cf58a5c9a36c2ca81c27eff7e029b940f6e3bf1b7611e5a7a842349a72"
+    },
+    {
+      "file": "evidence/ridership_example_response.json",
+      "bytes": 1804,
+      "sha256": "7190104dae4e8f431289a5c0e6038cbc922124d8a826e1e1643500478fd7cfaa"
+    },
+    {
+      "file": "evidence/run_report.json",
+      "bytes": 1341,
+      "sha256": "49a3e5247d998494aab188f36b0e642bd73fa98a207150a45e2803d7ccc1580c"
+    },
+    {
+      "file": "evidence/serving_latency.json",
+      "bytes": 344,
+      "sha256": "9ee432db762908ca5f6a47f31a57f4f1174aa3e4ce96e1baeadbf8b692c115f5"
+    },
+    {
+      "file": "reference/001_historical_warehouse.sql",
+      "bytes": 4003,
+      "sha256": "8d4f61984cb64e873a4fbd71b6325626660c95b7d81e85ee8f019f2b4eb903d6"
+    },
+    {
+      "file": "reference/002_static_transit_reference.sql",
+      "bytes": 6228,
+      "sha256": "40e1fc9d7cd478c4101a604ef40d561b2631fd1ebe8e6d6df342a8bd5e172bb0"
+    },
+    {
+      "file": "reference/003_ppid_ridership.sql",
+      "bytes": 6466,
+      "sha256": "461cfb0eb60fdede4d6f3f084a3cfc6c3712f29799cae2e327e5b5cda7e5cb8e"
+    },
+    {
+      "file": "reference/004_nationwide_bmkg.sql",
+      "bytes": 6030,
+      "sha256": "7aef8d73e5aecef29473152b7c471442abbb61525cf78a28d34571ed9ffee8d5"
+    },
+    {
+      "file": "requirements.txt",
+      "bytes": 74,
+      "sha256": "0c16e0c0d5241c6227ce947127c890238e6493556b67bfc1f35f3a8ce9567d55"
+    },
+    {
+      "file": "smoke_test.py",
+      "bytes": 3853,
+      "sha256": "a6650d31a09795d392ebf85bc34b7549d8ebda45f513baa421b9b9bd5f35c40f"
+    },
+    {
+      "file": "teduh_backend/__init__.py",
+      "bytes": 9283,
+      "sha256": "61b264dff3db60a6da831c781c027629895a3977d06b0bceccc72cae4508cbc8"
+    },
+    {
+      "file": "teduh_backend/etl/__init__.py",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "file": "teduh_backend/etl/prepare_nationwide_postgres.py",
+      "bytes": 5944,
+      "sha256": "fe855f74332f63caf2ba3688637d65cd67f6cd54d0cd813ef04ead1396840b97"
+    },
+    {
+      "file": "teduh_backend/etl/teduh_bmkg_full_etl.py",
+      "bytes": 12271,
+      "sha256": "d9ebc441efc91f68e0470f2d97b401371dc323eb2611be4f6be05d3adba5b98a"
+    },
+    {
+      "file": "teduh_backend/teduh_ridership.py",
+      "bytes": 3191,
+      "sha256": "2c0a8e605e04f2f83a8fe8c834107fe6bdad03b3974478cff6dcb826580cdce4"
+    },
+    {
+      "file": "teduh_backend/teduh_ridership_model.json",
+      "bytes": 4018,
+      "sha256": "f8c9c8a9e464c6e511345a7e4fce1199336d13116cede0d8d90436e6f9da9d19"
+    },
+    {
+      "file": "teduh_backend/weather_queries.py",
+      "bytes": 13003,
+      "sha256": "f890c912a4612cdd10963a474701adcf09cba3c3b9ad6db09638e8b53557d92c"
+    },
+    {
+      "file": "test_evidence.json",
+      "bytes": 815,
+      "sha256": "4f6b439bd4e917d3cf7d4e48adc91c927e012236c31d84a06472b04d4e2e0155"
+    }
+  ],
+  "uncompressed_file_bytes_excluding_manifest": 98302
+}

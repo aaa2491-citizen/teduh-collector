@@ -1,0 +1,142 @@
+{
+  "format_version": 1,
+  "model_version": "ols_calendar_20261207T013147922726Z",
+  "created_at_utc": "2026-12-07T01:31:47.922832+00:00",
+  "training_data_through": "2026-09-30",
+  "maximum_serving_horizon_days": 92,
+  "horizon_note": "Provisional quarterly demo window, not an accuracy guarantee; backtested final horizon is 60 days",
+  "feature_order": [
+    "trend_days",
+    "season_sin",
+    "season_cos"
+  ],
+  "modes": {
+    "mrt": {
+      "intercept": 103050.88694139537,
+      "numeric_coefficients": [
+        36.75562666665817,
+        -9899.510887782626,
+        -2311.0410370745617
+      ],
+      "weekday_effects": {
+        "0": 8493.140790537995,
+        "1": 17847.892763177344,
+        "2": 19387.059905329308,
+        "3": 14713.747902615594,
+        "4": 15329.973152349607,
+        "5": -34937.29070764387,
+        "6": -40834.52380636597
+      },
+      "display_mode": "MRT",
+      "weekday_baseline": {
+        "0": 156961.0,
+        "1": 165569.0,
+        "2": 165380.5,
+        "3": 165929.5,
+        "4": 161609.5,
+        "5": 97007.0,
+        "6": 91584.0
+      },
+      "threshold_fraction": 0.22113183874081627,
+      "threshold_error_records": 180,
+      "training_rows": 969,
+      "estimate_status": "experimental"
+    },
+    "transjakarta_network": {
+      "intercept": 992685.1941861011,
+      "numeric_coefficients": [
+        260.6145924850299,
+        -70281.0485591764,
+        -14035.60569734595
+      ],
+      "weekday_effects": {
+        "0": 103472.2014705366,
+        "1": 137445.0364755946,
+        "2": 142529.47606015354,
+        "3": 119705.39634930414,
+        "4": 87597.15583042418,
+        "5": -243708.44583065275,
+        "6": -347040.82035536016
+      },
+      "display_mode": "TransJakarta network",
+      "weekday_baseline": {
+        "0": 1437603.0,
+        "1": 1465435.5,
+        "2": 1466541.0,
+        "3": 1451791.0,
+        "4": 1410540.0,
+        "5": 1030412.5,
+        "6": 885880.5
+      },
+      "threshold_fraction": 0.12435811399302403,
+      "threshold_error_records": 180,
+      "training_rows": 969,
+      "estimate_status": "experimental"
+    },
+    "krl": {
+      "intercept": 868236.1343763946,
+      "numeric_coefficients": [
+        150.24513943344203,
+        -22629.903939113294,
+        -3462.880319162751
+      ],
+      "weekday_effects": {
+        "0": 83189.20324045044,
+        "1": 63593.084156291356,
+        "2": 68889.04769726099,
+        "3": 65493.09277054888,
+        "4": 43694.076209023086,
+        "5": -121589.46761903565,
+        "6": -203269.03645453913
+      },
+      "display_mode": "KRL",
+      "weekday_baseline": {
+        "0": 1111189.0,
+        "1": 1101981.5,
+        "2": 1094889.0,
+        "3": 1094649.0,
+        "4": 1072194.5,
+        "5": 883836.0,
+        "6": 760121.0
+      },
+      "threshold_fraction": 0.08412921893621972,
+      "threshold_error_records": 180,
+      "training_rows": 948,
+      "estimate_status": "experimental"
+    },
+    "lrt": {
+      "intercept": 2918.160763303964,
+      "numeric_coefficients": [
+        1.4509007611193687,
+        -358.8328350402411,
+        -223.42990925651242
+      ],
+      "weekday_effects": {
+        "0": -114.11543258091619,
+        "1": -113.80289505250127,
+        "2": 33.412414050120894,
+        "3": -33.22578248016132,
+        "4": 199.2924310813609,
+        "5": 298.9779184886536,
+        "6": -270.5386535065565
+      },
+      "display_mode": "LRT",
+      "weekday_baseline": {
+        "0": 4338.5,
+        "1": 4142.0,
+        "2": 4426.0,
+        "3": 4134.0,
+        "4": 4489.5,
+        "5": 4856.5,
+        "6": 3785.5
+      },
+      "threshold_fraction": 0.19751255674292323,
+      "threshold_error_records": 180,
+      "training_rows": 969,
+      "estimate_status": "experimental"
+    }
+  },
+  "scope": "daily_network",
+  "weather_used_in_ridership_model": false,
+  "serving_threshold_basis": "80th percentile of 180 rolling out-of-fold error ratios, floored at 5%; approximate for refitted model, not a formal confidence interval"
+}

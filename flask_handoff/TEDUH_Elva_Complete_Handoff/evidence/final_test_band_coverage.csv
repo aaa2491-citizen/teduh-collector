@@ -1,0 +1,5 @@
+transport_mode,threshold_pct,test_empirical_band_coverage_pct,basis
+mrt,17.650512175604618,71.66666666666667,Band set on calibration only; frozen before final test
+transjakarta_network,5.9258991926664875,71.66666666666667,Band set on calibration only; frozen before final test
+krl,9.953547171500885,85.0,Band set on calibration only; frozen before final test
+lrt,14.611425724919,61.66666666666667,Band set on calibration only; frozen before final test

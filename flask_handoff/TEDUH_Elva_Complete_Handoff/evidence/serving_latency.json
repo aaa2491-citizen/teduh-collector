@@ -1,0 +1,8 @@
+{
+  "load_and_first_prediction_ms": 0.11370799984433688,
+  "prediction_calls": 500,
+  "median_prediction_ms": 0.008999999408842996,
+  "p95_prediction_ms": 0.018127099792764053,
+  "includes": "Local predictor plus response-copy work; mix of cold/warm date-cache calls",
+  "excludes": "HTTP, weather, database, internet and frontend rendering"
+}

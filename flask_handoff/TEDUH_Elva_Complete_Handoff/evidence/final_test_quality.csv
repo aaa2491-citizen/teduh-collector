@@ -1,0 +1,5 @@
+transport_mode,test_rows,eligible_test_rows,excluded_test_rows
+mrt,60,60,0
+transjakarta_network,60,60,0
+krl,60,60,0
+lrt,60,60,0

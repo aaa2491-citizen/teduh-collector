@@ -1,0 +1,56 @@
+{
+  "date": "2026-12-05",
+  "model_version": "ols_calendar_20261207T013147922726Z",
+  "training_data_through": "2026-09-30",
+  "scope": "daily_network",
+  "weather_used_in_ridership_model": false,
+  "forecast_horizon_days": 66,
+  "status": "ok",
+  "modes": [
+    {
+      "transport_mode": "mrt",
+      "display_mode": "MRT",
+      "predicted_daily_passengers": 109816,
+      "usual_weekday_passengers": 97007.0,
+      "expected_vs_usual_pct": 13.2,
+      "demand_label": "Usual",
+      "label_threshold_pct": 22.11,
+      "estimate_status": "experimental",
+      "weather_effect_claim": false
+    },
+    {
+      "transport_mode": "transjakarta_network",
+      "display_mode": "TransJakarta network",
+      "predicted_daily_passengers": 1046804,
+      "usual_weekday_passengers": 1030412.5,
+      "expected_vs_usual_pct": 1.59,
+      "demand_label": "Usual",
+      "label_threshold_pct": 12.44,
+      "estimate_status": "experimental",
+      "weather_effect_claim": false
+    },
+    {
+      "transport_mode": "krl",
+      "display_mode": "KRL",
+      "predicted_daily_passengers": 914393,
+      "usual_weekday_passengers": 883836.0,
+      "expected_vs_usual_pct": 3.46,
+      "demand_label": "Usual",
+      "label_threshold_pct": 8.41,
+      "estimate_status": "experimental",
+      "weather_effect_claim": false
+    },
+    {
+      "transport_mode": "lrt",
+      "display_mode": "LRT",
+      "predicted_daily_passengers": 4731,
+      "usual_weekday_passengers": 4856.5,
+      "expected_vs_usual_pct": -2.59,
+      "demand_label": "Usual",
+      "label_threshold_pct": 19.75,
+      "estimate_status": "experimental",
+      "weather_effect_claim": false
+    }
+  ],
+  "message": "Daily network estimates, not live occupancy or route-specific crowding. Demand labels use provisional empirical error bands."
+}
