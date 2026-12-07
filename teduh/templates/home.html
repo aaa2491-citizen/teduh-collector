@@ -1,0 +1,557 @@
+<!doctype html>
+{% from "_doodles.html" import doodle, sky_icon %}
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TEDUH</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='theme.css') }}">
+<style>
+  /* "Use my location" switch */
+  .locbar { display: flex; align-items: center; gap: 10px; margin-top: 14px; }
+  .switch { position: relative; width: 44px; height: 26px; border-radius: 999px; border: 1px solid var(--line-strong);
+            background: var(--line); cursor: pointer; padding: 0; flex: none; transition: background .2s; }
+  .switch .knob { position: absolute; top: 2px; left: 2px; width: 20px; height: 20px; border-radius: 50%; background: #fff;
+                  box-shadow: 0 1px 3px rgba(0,0,0,.2); transition: transform .2s; }
+  .switch[aria-checked="true"] { background: var(--leaf); border-color: var(--leaf); }
+  .switch[aria-checked="true"] .knob { transform: translateX(18px); }
+  .switch:focus-visible { outline: 2px solid var(--leaf); outline-offset: 2px; }
+  .locbar label { display: flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 600; cursor: pointer; }
+  .locbar label .doodle { width: 18px; height: 18px; color: var(--leaf); }
+  .locmsg { margin: 6px 0 0; font-size: 13px; color: var(--soft); }
+  .picker .sub b { color: var(--leaf); font-weight: 600; }
+
+  /* the three choices */
+  .steps { display: flex; flex-direction: column; gap: 16px; }
+  .step-label { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; color: var(--soft); margin-bottom: 7px; }
+  .step-label i { font-style: normal; width: 20px; height: 20px; border-radius: 50%; background: var(--leaf-soft); color: var(--leaf);
+                  display: grid; place-items: center; font-size: 11px; font-weight: 700; }
+  .step-label small { font-weight: 500; }
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+  .chip { background: transparent; border: 1px solid var(--line-strong); border-radius: 999px; padding: 6px 13px;
+          font: 500 14px var(--sans); color: var(--soft); cursor: pointer; }
+  .chip[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+  .chip:not([aria-pressed="true"]):hover { background: var(--bg); }
+  .range { display: grid; grid-template-columns: 1fr auto 1fr; gap: 8px; align-items: center; }
+  .range label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 600; color: var(--soft); }
+  .range input, .picker input { font: 500 16px var(--sans); color: var(--ink); background: var(--bg); border: 1px solid var(--line-strong);
+                 border-radius: 14px; padding: 9px 12px; width: 100%; min-width: 0; }
+  .range input.on { border-color: var(--leaf); background: var(--paper); }
+  .range .dash { padding-top: 18px; color: var(--soft); }
+  .stops { display: flex; flex-direction: column; gap: 10px; }
+  .stop { display: grid; grid-template-columns: 28px 1fr 40px; gap: 8px; align-items: start; }
+  .stop > .num { margin-top: 7px; }
+  .num { width: 28px; height: 28px; border-radius: 50%; background: var(--leaf); color: #fff; font-weight: 700;
+         font-size: 13px; display: grid; place-items: center; flex: none; }
+  .picker { position: relative; min-width: 0; }
+  .picker .sub { display: block; font-size: 12px; color: var(--soft); margin: 4px 2px 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .results { position: absolute; z-index: 20; left: 0; right: 0; top: 46px; margin: 0; padding: 4px; list-style: none;
+             background: var(--paper); border: 1px solid var(--line-strong); border-radius: 14px; box-shadow: 0 10px 30px rgba(47,42,35,.12);
+             max-height: 300px; overflow-y: auto; }
+  .results li { padding: 8px 10px; border-radius: 10px; cursor: pointer; font-size: 14px; }
+  .results li span { display: block; font-size: 12px; color: var(--soft); }
+  .results li[aria-selected="true"], .results li:hover { background: var(--leaf-soft); }
+  .results li.info { cursor: default; color: var(--soft); background: none; }
+  .results li.more { color: var(--leaf); font-weight: 600; text-align: center; }
+  .icon-btn { height: 40px; width: 40px; border-radius: 12px; border: 1px solid var(--line); background: transparent;
+              color: var(--soft); cursor: pointer; font: 500 20px var(--sans); line-height: 1; }
+  .icon-btn:hover:not([disabled]) { color: var(--ink); background: var(--bg); }
+  .icon-btn[disabled] { opacity: .35; cursor: default; }
+  .add { align-self: flex-start; border: 1px dashed var(--sage); background: transparent; color: var(--leaf);
+         border-radius: 999px; padding: 7px 15px; font: 600 13px var(--sans); cursor: pointer; margin-top: 8px; }
+  .add[disabled] { opacity: .45; cursor: default; }
+  input:focus-visible { outline: 2px solid var(--leaf); outline-offset: 2px; }
+
+  /* result */
+  .head { display: grid; grid-template-columns: 1fr auto; gap: 0 12px; align-items: start; margin-top: 30px; }
+  .head > * { grid-column: 1 / -1; }
+  .head .eyebrow { grid-column: 1; grid-row: 1; align-self: end; }
+  .head #skyicon { grid-column: 2; grid-row: 1; align-self: end; }
+  .head .sky-icon { width: 76px; height: 76px; display: block; }
+  .story { font-size: 18px; margin: 0 0 18px; }
+  .loading #headline, .loading #story, .loading #actions, .loading #cards, .loading #transit { opacity: .45; transition: opacity .2s; }
+
+  /* place cards, with the weather animated inside the card only */
+  .cards { display: flex; flex-direction: column; gap: 10px; margin-top: 16px; }
+  .place { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; position: relative; overflow: hidden; }
+  .place > *:not(.rainbox):not(.sunbox) { position: relative; z-index: 1; }
+  .place h3 { margin: 0; font-family: var(--serif); font-weight: 600; font-size: 22px; letter-spacing: -.01em;
+              display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .place h3 .num { width: 24px; height: 24px; font-size: 12px; font-family: var(--sans); }
+  .place .kota { font-size: 13px; color: var(--soft); grid-column: 1; }
+  .place .tags { grid-column: 1 / -1; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+  .place .then { font: 500 12px var(--sans); color: var(--soft); }
+  .place .tot { grid-column: 2; grid-row: 1 / span 2; text-align: right; }
+  .place .tot b { display: block; font-family: var(--serif); font-size: 26px; font-weight: 600; line-height: 1.1; }
+  .place .tot span { font-size: 12px; color: var(--soft); }
+  .place .note { grid-column: 1 / -1; font-size: 14px; margin-top: 6px; }
+  .tag.plain { background: var(--bg); color: var(--soft); }
+  .tag.old { background: #F3E3B5; color: #8A6A1E; }
+  .strip { grid-column: 1 / -1; display: grid; gap: 5px; align-items: end; height: 46px; margin-top: 10px; }
+  .strip i { display: block; border-radius: 6px 6px 3px 3px; min-height: 4px; }
+  .strip i.rain { background: var(--powder); height: 55%; }
+  .strip i.heavy { background: var(--powder-deep); height: 100%; }
+  .strip i.clear, .strip i.cloud { background: var(--line); height: 4px; }
+  .strip i.cloud { background: #D9D4C6; }
+  .strip i.unknown { height: 20px; border: 1.5px dashed var(--line-strong); background: transparent; }
+  .strip i.sun { background: var(--sun); width: 12px; height: 12px; border-radius: 50%; justify-self: center;
+                 box-shadow: 0 0 0 3px rgba(240,203,114,.3); margin-bottom: 2px; }
+  .strip i.chosen { outline: 2px solid var(--leaf); outline-offset: 2px; }
+  .strip i.past { opacity: .28; }
+  .strip i.now { box-shadow: 0 0 0 2px var(--ink) inset; }
+  .hours { grid-column: 1 / -1; display: grid; gap: 5px; font-size: 10.5px; color: var(--soft); text-align: center; }
+  .hours span.chosen { color: var(--leaf); font-weight: 700; }
+  .hours span.past { opacity: .45; text-decoration: line-through; text-decoration-color: rgba(0,0,0,.25); }
+
+  /* sunshine inside a card: a warm glow that breathes, with slowly turning rays */
+  .sunbox { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 0; border-radius: inherit; }
+  .sunbox::before { content: ""; position: absolute; top: -90px; right: -90px; width: 260px; height: 260px; border-radius: 50%;
+                    background: radial-gradient(circle, rgba(240,203,114,.55) 0 18%, rgba(240,203,114,.18) 42%, transparent 68%);
+                    animation: glow 5s ease-in-out infinite; }
+  .sunbox::after { content: ""; position: absolute; top: -90px; right: -90px; width: 260px; height: 260px; border-radius: 50%;
+                   background: repeating-conic-gradient(rgba(240,203,114,.22) 0 6deg, transparent 6deg 24deg);
+                   -webkit-mask: radial-gradient(circle, transparent 20%, #000 28%, transparent 66%);
+                           mask: radial-gradient(circle, transparent 20%, #000 28%, transparent 66%);
+                   animation: spin 50s linear infinite; }
+  @keyframes glow { 50% { transform: scale(1.1); opacity: .8; } }
+  /* sun and rain on the same day: each effect sits over its own hours */
+  .sunbox.part, .rainbox.part { right: auto; -webkit-mask: linear-gradient(90deg, transparent, #000 18%, #000 82%, transparent);
+                                mask: linear-gradient(90deg, transparent, #000 18%, #000 82%, transparent); }
+  .sunbox.part::before, .sunbox.part::after { top: auto; bottom: -70px; right: auto; left: 50%; margin-left: -130px; }
+  .sunbox.part { opacity: .6; }
+  @media (prefers-reduced-motion: reduce) { .sunbox::before, .sunbox::after { animation: none; } }
+
+  /* trains and buses */
+  .busy-card { margin-top: 12px; }
+  .busy-card p { margin: 0 0 10px; font-size: 14px; }
+  .busy-card .title { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 4px; }
+  .busy-card .title h2 { margin: 0; }
+  .badge { font: 600 11px var(--sans); letter-spacing: .02em; color: var(--earth); background: #EFE6DA; border-radius: 999px; padding: 3px 9px; }
+  .modes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .mode { border-radius: 16px; padding: 12px 14px; min-width: 0; display: grid; grid-template-columns: auto 1fr;
+          grid-template-areas: "ico pct" "name st"; align-items: center; row-gap: 6px; }
+  .mode .doodle { grid-area: ico; width: 30px; height: 30px; color: currentColor; }
+  .mode:nth-child(odd) .doodle { transform: rotate(-6deg); }
+  .mode:nth-child(even) .doodle { transform: rotate(5deg); }
+  .mode .name { grid-area: name; font-weight: 600; font-size: 14px; color: var(--ink); }
+  .mode .pct { grid-area: pct; justify-self: end; font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .mode .st { grid-area: st; justify-self: end; font-size: 12px; font-weight: 600; }
+  .scale { display: flex; align-items: center; gap: 8px; margin-top: 12px; font-size: 12px; color: var(--soft); }
+  .scale span.bar { flex: 1; height: 8px; border-radius: 999px; background: linear-gradient(90deg, #DCE4D1, #F3E3B5, #F2CABD); }
+  .fine { font-size: 12px; color: var(--soft); margin: 10px 0 0 !important; }
+  .soon { display: flex; gap: 12px; align-items: center; }
+  .soon .doodle { width: 34px; height: 34px; color: var(--sage); flex: none; }
+</style>
+</head>
+<body>
+<div class="page">
+  <header class="brand">
+    <a class="home" href="/">{{ doodle('monas') }} TEDUH</a>
+    <span class="greet" id="greet">Halo</span>
+  </header>
+  <div class="locbar">
+    <button class="switch" id="loc" type="button" role="switch" aria-checked="false" aria-labelledby="loclabel"><span class="knob"></span></button>
+    <label id="loclabel" for="loc">{{ doodle('pin') }}Use my location</label>
+  </div>
+  <p class="locmsg" id="locmsg" hidden></p>
+
+  <section class="card" style="margin-top:14px">
+    <div class="steps">
+      <div>
+        <div class="step-label" id="daylabel"><i>1</i>Which day?</div>
+        <div class="chips" id="days" role="group" aria-labelledby="daylabel">
+          {% for d in dates %}<button type="button" class="chip" data-date="{{ d.isoformat() }}" aria-pressed="{{ 'true' if d.isoformat() == date else 'false' }}">{{ 'Today' if d == today else 'Tomorrow' if loop.index0 == 1 else d.strftime('%A') }}</button>{% endfor %}
+        </div>
+      </div>
+      <div>
+        <div class="step-label" id="timelabel"><i>2</i>When are you going out? <small>(local time)</small></div>
+        <div class="range" role="group" aria-labelledby="timelabel">
+          <label for="tfrom">From<input type="time" id="tfrom" step="900" value="{{ start }}"></label>
+          <span class="dash">to</span>
+          <label for="tto">Until<input type="time" id="tto" step="900" value="{{ end }}"></label>
+        </div>
+        <div class="chips" style="margin-top:8px">
+          <button type="button" class="chip" id="allday" aria-pressed="{{ 'false' if start else 'true' }}">All day</button>
+        </div>
+      </div>
+      <div>
+        <div class="step-label" id="placeslabel"><i>3</i>Where are you going?</div>
+        <div class="stops" id="stops" role="group" aria-labelledby="placeslabel"></div>
+        <button class="add" id="add" type="button">+ Add a place</button>
+      </div>
+    </div>
+  </section>
+
+  <div class="head" id="result">
+    <p class="eyebrow" id="when">&nbsp;</p>
+    <span id="skyicon"></span>
+    <h1 id="headline">Checking your places…</h1>
+    <p class="story" id="story"></p>
+  </div>
+  <ul class="actions" id="actions"></ul>
+
+  <div class="cards" id="cards"></div>
+  <section class="card busy-card" id="transit" hidden></section>
+
+  <p class="foot">
+    Times are local to each place: WIB (UTC+7), WITA (UTC+8) or WIT (UTC+9). Rain advice uses BMKG's own forecast
+    descriptions. Train and bus figures are estimates of daily demand for each whole network, compared with the same
+    weekday in past data. {{ attribution }}. Ridership: Satu Data Jakarta.
+  </p>
+</div>
+
+<!-- Icons, drawn once by the server and copied by the script -->
+<template id="skies"><span data-k="dry">{{ sky_icon('cloud') }}</span><span data-k="sun">{{ sky_icon('sun') }}</span><span data-k="rain">{{ sky_icon('rain') }}</span><span data-k="heavy">{{ sky_icon('heavy') }}</span></template>
+<template id="icons">
+  <span data-k="umbrella">{{ doodle('umbrella') }}</span><span data-k="clock">{{ doodle('clock') }}</span>
+  <span data-k="car">{{ doodle('car') }}</span><span data-k="check">{{ doodle('check') }}</span>
+  <span data-k="flood">{{ doodle('flood') }}</span><span data-k="sunblock">{{ doodle('sunblock') }}</span>
+  <span data-k="TransJakarta">{{ doodle('TransJakarta') }}</span><span data-k="MRT">{{ doodle('MRT') }}</span>
+  <span data-k="LRT">{{ doodle('LRT') }}</span><span data-k="KRL">{{ doodle('KRL') }}</span>
+</template>
+
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var MAX = {{ max_places }}, day = {{ date|tojson }};
+  // the chosen places: adm4 code (what the backend needs) plus a readable label
+  var chosen = {{ chosen|tojson }}.map(function (c) { return { adm4: c, label: '', sub: '' }; });
+  var icons = {}, skies = {};
+  $('icons').content.querySelectorAll('[data-k]').forEach(function (n) { icons[n.dataset.k] = n.innerHTML; });
+  $('skies').content.querySelectorAll('[data-k]').forEach(function (n) { skies[n.dataset.k] = n.innerHTML; });
+  var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function esc(t) { var d = document.createElement('div'); d.textContent = t == null ? '' : t; return d.innerHTML; }
+  var TZ = { '+0700': 'WIB', '+0800': 'WITA', '+0900': 'WIT', 'Asia/Jakarta': 'WIB', 'Asia/Pontianak': 'WIB', 'Asia/Makassar': 'WITA', 'Asia/Jayapura': 'WIT' };
+
+  (function () {           // greeting by the clock on the user's own device
+    var h = new Date().getHours();
+    $('greet').textContent = h < 11 ? 'Selamat pagi' : h < 15 ? 'Selamat siang' : h < 18 ? 'Selamat sore' : 'Selamat malam';
+  })();
+
+  // ---- choice 1: day
+  $('days').addEventListener('click', function (e) {
+    var c = e.target.closest('.chip'); if (!c) return;
+    day = c.dataset.date;
+    $('days').querySelectorAll('.chip').forEach(function (b) { b.setAttribute('aria-pressed', b === c ? 'true' : 'false'); });
+    load();
+  });
+
+  // ---- choice 2: time range (or all day)
+  function showRange() {
+    var any = $('tfrom').value || $('tto').value;
+    $('allday').setAttribute('aria-pressed', any ? 'false' : 'true');
+    $('tfrom').classList.toggle('on', !!$('tfrom').value); $('tto').classList.toggle('on', !!$('tto').value);
+  }
+  $('allday').addEventListener('click', function () { $('tfrom').value = ''; $('tto').value = ''; showRange(); load(); });
+  ['tfrom', 'tto'].forEach(function (id) { $(id).addEventListener('change', function () { showRange(); load(); }); });
+
+  // ---- choice 3: places, searched across Indonesia with /api/locations
+  function labelOf(loc) {
+    return { label: loc.village, sub: [loc.kecamatan, loc.city, loc.province].filter(Boolean).join(', ') +
+             ' · ' + (TZ[loc.location_timezone] || TZ[loc.timezone_iana] || 'WIB') };
+  }
+  function renderStops() {
+    $('stops').innerHTML = chosen.map(function (c, i) {
+      return '<div class="stop"><span class="num">' + (i + 1) + '</span>' +
+        '<div class="picker"><input type="text" data-i="' + i + '" value="' + esc(c.label) + '" placeholder="Search a village or area"' +
+        ' role="combobox" aria-expanded="false" aria-autocomplete="list" aria-controls="res' + i + '" aria-label="Place ' + (i + 1) + '" autocomplete="off">' +
+        '<small class="sub">' + (c.fromLoc ? '<b>Your location</b> \u00b7 ' : '') + esc(c.sub || (c.adm4 ? '' : 'Type at least 2 letters')) + '</small>' +
+        '<ul class="results" id="res' + i + '" role="listbox" hidden></ul></div>' +
+        '<button class="icon-btn" type="button" data-rm="' + i + '" aria-label="Remove place ' + (i + 1) + '"' +
+        (chosen.length <= 1 ? ' disabled' : '') + '>&times;</button></div>';
+    }).join('');
+    $('stops').querySelectorAll('.picker input').forEach(setUpSearch);
+    $('stops').querySelectorAll('[data-rm]').forEach(function (b) {
+      b.addEventListener('click', function () { chosen.splice(+b.dataset.rm, 1); renderStops(); load(); });
+    });
+    $('add').disabled = chosen.length >= MAX;
+    $('add').textContent = chosen.length >= MAX ? 'Up to ' + MAX + ' places' : '+ Add a place';
+  }
+
+  function setUpSearch(input) {
+    var i = +input.dataset.i, list = input.parentNode.querySelector('.results');
+    var timer = null, ctrl = null, ask = 0, items = [], active = -1, query = '', next = null;
+    function close() { list.hidden = true; input.setAttribute('aria-expanded', 'false'); active = -1; }
+    function show(html) { list.innerHTML = html; list.hidden = false; input.setAttribute('aria-expanded', 'true'); }
+    function draw() {
+      if (!items.length) return show('<li class="info">No places match “' + esc(query) + '”.</li>');
+      show(items.map(function (loc, n) {
+        var l = labelOf(loc);
+        return '<li role="option" id="opt' + i + '_' + n + '" data-n="' + n + '" aria-selected="' + (n === active) + '">' +
+               esc(l.label) + '<span>' + esc(l.sub) + '</span></li>';
+      }).join('') + (next != null ? '<li class="more" data-more="1">More results</li>' : ''));
+    }
+    function search(offset) {
+      if (ctrl) ctrl.abort();                       // drop the older search
+      ctrl = new AbortController(); var mine = ++ask;
+      if (!offset) show('<li class="info">Searching…</li>');
+      fetch('/api/locations?q=' + encodeURIComponent(query) + '&limit=8&offset=' + (offset || 0), { signal: ctrl.signal })
+        .then(function (r) { if (!r.ok) throw r; return r.json(); })
+        .then(function (j) {
+          if (mine !== ask) return;                    // a newer search has started: ignore this one
+          items = offset ? items.concat(j.locations) : j.locations; next = j.next_offset; draw();
+        })
+        .catch(function (e) { if (e.name !== 'AbortError' && mine === ask) show('<li class="info">Search is unavailable right now. Try again shortly.</li>'); });
+    }
+    function pick(n) {
+      var loc = items[n]; if (!loc) return;
+      var l = labelOf(loc);
+      chosen[i] = { adm4: loc.adm4, label: l.label, sub: l.sub };
+      close(); renderStops(); load();
+    }
+    input.addEventListener('input', function () {
+      clearTimeout(timer); query = input.value.trim();
+      if (query.length < 2) { if (ctrl) ctrl.abort(); ask++; return close(); }
+      timer = setTimeout(function () { search(0); }, 300);      // wait for a pause in typing
+    });
+    input.addEventListener('keydown', function (e) {
+      if (list.hidden || !items.length) return;
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        e.preventDefault(); active = (active + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length; draw();
+        input.setAttribute('aria-activedescendant', 'opt' + i + '_' + active);
+      } else if (e.key === 'Enter') { e.preventDefault(); pick(active < 0 ? 0 : active); }
+      else if (e.key === 'Escape') { close(); }
+    });
+    list.addEventListener('mousedown', function (e) {       // mousedown fires before the input loses focus
+      var li = e.target.closest('li'); if (!li) return;
+      e.preventDefault();
+      if (li.dataset.more) search(next); else if (li.dataset.n) pick(+li.dataset.n);
+    });
+    input.addEventListener('focus', function () { input.select(); });
+    input.addEventListener('blur', function () { setTimeout(function () { close(); input.value = chosen[i] ? chosen[i].label : ''; }, 150); });
+  }
+  $('add').addEventListener('click', function () {
+    if (chosen.length >= MAX) return;
+    chosen.push({ adm4: null, label: '', sub: '' }); renderStops();
+    var inputs = $('stops').querySelectorAll('.picker input'); inputs[inputs.length - 1].focus();
+  });
+
+  // ---- "Use my location": on = put the village nearest to this device first; off = take it out again.
+  // The choice is remembered on this device. Coordinates go only to our /nearest and are not stored.
+  var LOC_KEY = 'teduh.useLocation';
+  function locSay(t) { $('locmsg').textContent = t || ''; $('locmsg').hidden = !t; }
+  function setSwitch(on) {
+    $('loc').setAttribute('aria-checked', on ? 'true' : 'false');
+    try { localStorage.setItem(LOC_KEY, on ? '1' : '0'); } catch (e) { /* private mode: just don't remember */ }
+  }
+  function dropLocationPlace() {
+    var rest = chosen.filter(function (c) { return !c.fromLoc; });
+    if (rest.length) chosen = rest;
+    else chosen.forEach(function (c) { c.fromLoc = false; });   // keep it if it's the only place left
+  }
+  function useLocation() {
+    if (!navigator.geolocation) { setSwitch(false); return locSay('This browser can\u2019t share your location.'); }
+    locSay('Finding your area\u2026');
+    navigator.geolocation.getCurrentPosition(function (pos) {
+      if ($('loc').getAttribute('aria-checked') !== 'true') return;     // switched off while waiting
+      fetch('/nearest', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+                          body: JSON.stringify({ lat: pos.coords.latitude, lon: pos.coords.longitude }) })
+        .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+        .then(function (res) {
+          if ($('loc').getAttribute('aria-checked') !== 'true') return;
+          if (!res.ok) { setSwitch(false); return locSay(res.j.error || 'We couldn\u2019t find your area. Pick a place instead.'); }
+          if (!res.j.covered) {
+            setSwitch(false);
+            return locSay('You\u2019re about ' + Math.round(res.j.distance_km).toLocaleString() + ' km from the nearest area we cover, so we can\u2019t use your location.');
+          }
+          dropLocationPlace();
+          chosen = [{ adm4: res.j.adm4, label: '', sub: '', fromLoc: true }]
+            .concat(chosen.filter(function (c) { return c.adm4 !== res.j.adm4 && c.adm4; })).slice(0, MAX);
+          locSay('');
+          renderStops(); load();
+        })
+        .catch(function () { setSwitch(false); locSay('We couldn\u2019t find your area. Pick a place instead.'); });
+    }, function (err) {
+      setSwitch(false);
+      locSay(err.code === 1 ? 'Location is blocked for this site. Allow it in your browser settings, then try again.'
+                            : 'We couldn\u2019t get your location. Pick a place instead.');
+    }, { timeout: 10000, maximumAge: 600000 });
+  }
+  $('loc').addEventListener('click', function () {
+    var on = $('loc').getAttribute('aria-checked') !== 'true';
+    setSwitch(on);
+    if (on) useLocation();
+    else { locSay(''); dropLocationPlace(); renderStops(); load(); }
+  });
+
+  // ---- results
+  var word = { dry: 'no rain', rain: 'rain', heavy: 'heavy rain', unknown: 'unclear', none: 'no forecast' };
+  function tagFor(k, sunny) {
+    if (k === 'dry') return sunny ? '<span class="tag dry">sunny</span>' : '<span class="tag dry">no rain</span>';
+    if (k === 'heavy' || k === 'rain') return '<span class="tag ' + k + '">' + word[k] + '</span>';
+    return '<span class="tag plain">' + word[k] + '</span>';
+  }
+  function draw(data) {
+    var sum = data.summary, places = data.places, rng = data.range;
+    var dayChip = $('days').querySelector('[aria-pressed="true"]');
+    $('when').textContent = (dayChip ? dayChip.textContent : '') + ' · ' + (rng ? rng.label + ' ' + sum.tz : 'All day');
+    $('headline').textContent = sum.headline;
+    $('story').textContent = sum.sub;
+    $('actions').innerHTML = sum.actions.map(function (a) {
+      return '<li>' + (icons[a.icon] || '') + '<span>' + esc(a.text) + '</span></li>'; }).join('');
+    $('skyicon').outerHTML = '<span id="skyicon">' + (skies[sum.sky] || skies.dry) + '</span>';
+
+    $('cards').innerHTML = places.map(function (p, n) {
+      var L = p.look, k = L.sky, slots = p.slots, cols = Math.max(slots.length, 1);
+      var head = '<h3><span class="num">' + (n + 1) + '</span>' + esc(p.name) + '</h3>' +
+                 (p.temp_max_c != null ? '<div class="tot"><b>' + Math.round(p.temp_max_c) + '°</b><span>high</span></div>' : '') +
+                 '<div class="kota">' + esc(p.area ? p.area + ' · ' + p.tz : p.tz) + '</div>';
+      if (p.status !== 'ok' || k === 'none') {
+        return '<article class="card place">' + head + '<div class="tags">' + tagFor('none') + '</div>' +
+               '<div class="note">' + esc(p.message || 'No forecast for this time yet.') + '</div></article>';
+      }
+      var mixed = p.story && p.story.mixed && !rng;
+      var note;
+      if (rng) note = rng.label + ' ' + p.tz + ': ' + (k === 'dry' ? (L.sunny ? 'sunny.' : 'no rain forecast.') : k === 'unknown' ? 'forecast unclear.' : word[k] + '.');
+      else if (p.story) note = p.story.text;
+      else if (k === 'heavy' || k === 'rain') note = (k === 'heavy' ? 'Heavy rain ' : 'Rain ') + (L.until ? 'until ' + L.until : 'around ' + L.at) + ' ' + p.tz + '.';
+      else if (k === 'unknown') note = 'Part of the forecast is unclear. Check again later.';
+      else note = (L.sunny ? 'Sunny' : 'No rain forecast') + (slots.some(function (x) { return x.past; }) ? ' for the rest of the day.' : ' all day.');
+      var tags = mixed ? (p.story.wet_first ? tagFor(k) + '<span class="then">then</span>' + tagFor('dry', true)
+                                           : tagFor('dry', true) + '<span class="then">then</span>' + tagFor(k))
+                       : tagFor(k, L.sunny);
+      if (p.stale) tags += '<span class="tag old">older forecast</span>';
+      var grid = ' style="grid-template-columns:repeat(' + cols + ',1fr)"';
+      var bars = slots.map(function (x) {
+        return '<i class="' + x.kind + (x.chosen ? ' chosen' : '') + (x.past ? ' past' : '') + (x.now ? ' now' : '') +
+               '" title="' + x.time + ' ' + p.tz + ' · ' + esc(x.label) + '"></i>'; }).join('');
+      var hours = slots.map(function (x) {
+        return '<span class="' + (x.chosen ? 'chosen' : '') + (x.past ? ' past' : '') + '">' + (x.now ? 'Now' : x.time) + '</span>'; }).join('');
+      // animation inside the card only; on a mixed day, sun over the sunny hours and rain over the rainy ones
+      var fx = (k === 'heavy' || k === 'rain') ? '<div class="rainbox" data-heavy="' + (k === 'heavy' ? 1 : 0) + '" aria-hidden="true"></div>'
+             : L.sunny ? '<div class="sunbox" aria-hidden="true"></div>' : '';
+      if (mixed) {
+        var col = function (idx) { return 'calc(20px + (100% - 40px) * ' + idx + ' / ' + cols + ')'; };
+        var span = function (test) {
+          var idx = []; slots.forEach(function (x, m) { if (test(x.kind)) idx.push(m); });
+          return idx.length ? 'left:' + col(idx[0]) + ';width:calc((100% - 40px) * ' + (idx[idx.length - 1] - idx[0] + 1) + ' / ' + cols + ')' : null;
+        };
+        var sunSpan = span(function (c) { return c === 'sun'; }), wetSpan = span(function (c) { return c === 'rain' || c === 'heavy'; });
+        fx = (sunSpan ? '<div class="sunbox part" style="' + sunSpan + '" aria-hidden="true"></div>' : '') +
+             (wetSpan ? '<div class="rainbox part" style="' + wetSpan + '" data-heavy="' + (k === 'heavy' ? 1 : 0) + '" aria-hidden="true"></div>' : '');
+      }
+      return '<article class="card place">' + fx + head + '<div class="tags">' + tags + '</div>' +
+             '<div class="note">' + esc(note) + '</div>' +
+             '<div class="strip" aria-hidden="true"' + grid + '>' + bars + '</div><div class="hours"' + grid + '>' + hours + '</div></article>';
+    }).join('');
+    rainIn($('cards'));
+    drawTransit(sum.transit, places);
+
+    // fill in place names for places that came from the link (no label yet)
+    var changed = false;
+    places.forEach(function (p) {
+      chosen.forEach(function (c) {
+        if (c.adm4 !== p.adm4 || c.label) return;
+        if (p.area) { c.label = p.name; c.sub = p.area + ' · ' + p.tz; }
+        else { c.sub = 'Couldn’t load this place. Search again or remove it.'; }
+        changed = true;
+      });
+    });
+    if (changed && !$('stops').contains(document.activeElement)) renderStops();
+  }
+
+  // trains and buses: experimental daily network estimates, coloured from usual (green) to busier (red)
+  function drawTransit(t, places) {
+    var box = $('transit'); box.hidden = false;
+    var title = '<div class="title"><h2 class="section-title">How busy are trains and buses?</h2></div>';
+    if (!t) {
+      box.innerHTML = '<div class="soon">' + icons.TransJakarta + '<div><h2 class="section-title">How busy are trains and buses?</h2>' +
+        '<p class="muted" style="margin:0">Coming soon for these places. For now, the advice is based on the weather only.</p></div></div>';
+      return;
+    }
+    var someOutside = places.some(function (p) { return p.status === 'ok' && !p.transport_supported; });
+    if (t.status !== 'ok') {
+      box.innerHTML = title + '<p class="muted">' + esc(t.message) + '</p>';
+      return;
+    }
+    box.innerHTML = title +
+      '<p class="muted">Expected daily network demand. ' + esc(t.message) + (someOutside ? ' Only for your places in Jakarta and nearby.' : '') + '</p>' +
+      '<p class="muted" style="font-size:13px;margin-bottom:8px">Compared with a usual ' + esc(t.weekday) + ':</p>' +
+      '<div class="modes">' + t.modes.map(function (m) {
+        return '<div class="mode" style="background:' + m.colour.bg + ';color:' + m.colour.fg + '">' + (icons[m.mode] || '') +
+               '<span class="pct">' + (m.pct == null ? '–' : (m.pct > 0 ? '+' : '') + Math.round(m.pct) + '%') + '</span>' +
+               '<span class="name">' + esc(m.mode) + '</span><span class="st">' + esc(m.label) + '</span></div>';
+      }).join('') + '</div>' +
+      '<div class="scale"><span>Usual</span><span class="bar" aria-hidden="true"></span><span>Busier</span></div>' ;
+  }
+
+  // Rain falls only inside the cards (or the hours) where it rains
+  function rainIn(root) {
+    if (reduceMotion) return;
+    root.querySelectorAll('.rainbox').forEach(function (box) {
+      var heavy = box.dataset.heavy === '1', n = heavy ? 34 : 14;
+      for (var j = 0; j < n; j++) {
+        var d = document.createElement('span');
+        d.className = 'drop';
+        d.style.left = (Math.random() * 110) + '%';
+        d.style.height = (heavy ? 12 + Math.random() * 10 : 8 + Math.random() * 8) + 'px';
+        d.style.opacity = (0.35 + Math.random() * 0.5).toFixed(2);
+        d.style.animationDuration = ((heavy ? 0.8 : 1.2) + Math.random() * 0.5).toFixed(2) + 's';
+        d.style.animationDelay = (-Math.random() * 2).toFixed(2) + 's';
+        box.appendChild(d);
+      }
+    });
+  }
+
+  // ---- fetching: weather per place (at most 3 at a time), ridership once, then our advice
+  function getJSON(url) {
+    return fetch(url).then(function (r) {
+      return r.json().catch(function () { return {}; }).then(function (body) { return { status_code: r.status, body: body }; });
+    }).catch(function () { return { status_code: 0, body: {} }; });       // network down
+  }
+  function inBatches(list, size, work) {
+    var out = new Array(list.length), next = 0;
+    function worker() {
+      if (next >= list.length) return Promise.resolve();
+      var n = next++;
+      return work(list[n]).then(function (res) { out[n] = res; return worker(); });
+    }
+    var workers = []; for (var w = 0; w < Math.min(size, list.length); w++) workers.push(worker());
+    return Promise.all(workers).then(function () { return out; });
+  }
+  function say(headline, sub) {
+    $('result').parentNode.classList.remove('loading');
+    $('headline').textContent = headline; $('story').textContent = sub || '';
+    $('actions').innerHTML = ''; $('cards').innerHTML = ''; $('transit').hidden = true;
+  }
+
+  var loadId = 0;
+  function load() {
+    var f = $('tfrom').value, u = $('tto').value;
+    var places = chosen.filter(function (c) { return c.adm4; });
+    var qs = '?places=' + places.map(function (c) { return encodeURIComponent(c.adm4); }).join(',') + '&date=' + day +
+             (f || u ? '&from=' + (f || u) + '&to=' + (u || f) : '');
+    history.replaceState(null, '', '/' + qs);
+    if (!places.length) return say('Add a place to see its weather.');
+    if (f && u && u < f) return say('Pick an end time after the start time.');
+    var mine = ++loadId;
+    $('result').parentNode.classList.add('loading');
+    Promise.all([
+      inBatches(places, 3, function (c) {
+        return getJSON('/api/weather?adm4=' + encodeURIComponent(c.adm4) + '&date=' + day)
+          .then(function (res) { res.adm4 = c.adm4; res.label = c.label; return res; });
+      }),
+      getJSON('/api/ridership?date=' + day)
+    ]).then(function (got) {
+      if (mine !== loadId) return;                       // the user changed something meanwhile
+      var ridership = got[1].status_code === 200 ? got[1].body : null;
+      return fetch('/advice', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ date: day, from: f || u || null, to: u || f || null, weather: got[0], ridership: ridership }) })
+        .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+        .then(function (res) {
+          if (mine !== loadId) return;
+          $('result').parentNode.classList.remove('loading');
+          if (!res.ok) return say(res.j.error || 'We couldn’t load the weather.');
+          draw(res.j);
+        });
+    }).catch(function () { if (mine === loadId) say('We couldn’t reach the app.', 'Is it still running?'); });
+  }
+
+  renderStops(); showRange(); load();
+  var remembered = false;
+  try { remembered = localStorage.getItem(LOC_KEY) === '1'; } catch (e) {}
+  if (remembered) { setSwitch(true); useLocation(); }
+})();
+</script>
+</body>
+</html>

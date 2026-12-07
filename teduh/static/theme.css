@@ -1,0 +1,102 @@
+/* TEDUH · shared theme
+   Warm cream paper, sage and botanical greens, earthy browns, powder blue for weather.
+   Oversized serif headlines (Fraunces), friendly sans body (Figtree). */
+/* Fonts bundled with the app (SIL Open Font License), so the look works offline */
+@font-face { font-family: "Fraunces"; font-weight: 600; font-display: swap; src: url("fonts/fraunces-latin-600-normal.woff2") format("woff2"); }
+@font-face { font-family: "Figtree"; font-weight: 400; font-display: swap; src: url("fonts/figtree-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "Figtree"; font-weight: 500; font-display: swap; src: url("fonts/figtree-latin-500-normal.woff2") format("woff2"); }
+@font-face { font-family: "Figtree"; font-weight: 600; font-display: swap; src: url("fonts/figtree-latin-600-normal.woff2") format("woff2"); }
+@font-face { font-family: "Figtree"; font-weight: 700; font-display: swap; src: url("fonts/figtree-latin-700-normal.woff2") format("woff2"); }
+:root {
+  --bg: #F2F0E7;            /* cream */
+  --paper: #FBFAF4;         /* card surface */
+  --ink: #2F2A23;           /* warm near-black */
+  --soft: #7B7266;          /* muted brown-grey text */
+  --line: #E3DED0;          /* subtle border */
+  --line-strong: #CFC7B4;
+  --leaf: #55704C;          /* botanical green: primary */
+  --leaf-soft: #DCE4D1;     /* sage wash */
+  --sage: #A7B796;
+  --earth: #8A6A4C;         /* earthy brown */
+  --earth-soft: #EDE2D3;
+  --powder: #B9D2E6;        /* powder blue: rain */
+  --powder-soft: #E3EDF5;
+  --powder-deep: #6C93B6;   /* heavy rain */
+  --sun: #F0CB72;
+  --sun-deep: #D9A93E;
+  --serif: "Fraunces", Georgia, "Times New Roman", serif;
+  --sans: "Figtree", system-ui, -apple-system, "Segoe UI", sans-serif;
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background: var(--bg); color: var(--ink); font: 15px/1.55 var(--sans); min-height: 100vh; }
+a { color: inherit; text-decoration: none; }
+.page { position: relative; z-index: 1; max-width: 640px; margin: 0 auto; padding: 20px 20px 48px; }
+
+/* brand row */
+.brand { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.brand a.home { display: inline-flex; align-items: center; gap: 8px; font-family: var(--serif); font-weight: 600; letter-spacing: .12em;
+                font-size: 18px; }
+.brand .doodle { width: 22px; height: 22px; color: var(--earth); }
+.greet { font-size: 13px; color: var(--soft); }
+
+/* pills: buttons, links, switches */
+.pill { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; background: var(--paper); color: var(--ink);
+        border: 1px solid var(--line); border-radius: 999px; padding: 6px 13px 6px 10px; font: 500 13px var(--sans); }
+.pill:hover { border-color: var(--line-strong); }
+.pill .doodle { width: 17px; height: 17px; color: var(--leaf); }
+.pill:focus-visible, .chip:focus-visible, .tab:focus-visible, select:focus-visible, button:focus-visible {
+  outline: 2px solid var(--leaf); outline-offset: 2px; }
+
+/* eyebrow + headline */
+.eyebrow { font-size: 12px; font-weight: 600; letter-spacing: .16em; text-transform: uppercase; color: var(--leaf); margin: 0; }
+h1 { font-family: var(--serif); font-weight: 600; font-size: clamp(40px, 10vw, 62px); line-height: 1.0;
+     letter-spacing: -.025em; margin: 8px 0 12px; text-wrap: balance; }
+.sub { font-size: 19px; color: var(--ink); margin: 0 0 18px; }
+
+/* doodle icons */
+.doodle { width: 24px; height: 24px; color: var(--leaf); flex: none; }
+.sky-icon { width: 92px; height: 92px; flex: none; }
+.sky-icon .rays { transform-origin: 48px 48px; animation: spin 40s linear infinite; }
+.sky-icon .drops { animation: drip 1.6s ease-in-out infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes drip { 50% { transform: translateY(3px); opacity: .6; } }
+
+/* short actions: first one is the main advice */
+.actions { list-style: none; margin: 0 0 10px; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.actions li { display: inline-flex; align-items: center; gap: 8px; background: var(--paper); border: 1px solid var(--line);
+              border-radius: 14px; padding: 8px 13px 8px 10px; font-size: 15px; font-weight: 600; }
+.actions li:first-child { background: var(--leaf); color: #fff; border-color: var(--leaf); }
+.actions li:first-child .doodle { color: #fff; }
+.actions .doodle { width: 21px; height: 21px; }
+.caveat { margin: 0 0 18px; font-size: 12px; color: var(--soft); }
+
+/* cards */
+.card { background: var(--paper); border: 1px solid var(--line); border-radius: 22px; padding: 18px 20px; }
+.section-title { font-family: var(--serif); font-weight: 600; font-size: 21px; letter-spacing: -.01em; margin: 0 0 4px; }
+.muted { color: var(--soft); }
+
+/* status tags */
+.tag { display: inline-block; font-size: 12px; font-weight: 600; border-radius: 999px; padding: 2px 9px; white-space: nowrap; }
+.tag.dry { background: #F7EBC9; color: #8A6A1E; }
+.tag.rain { background: var(--powder-soft); color: #43698A; }
+.tag.heavy { background: var(--powder); color: #2F5373; }
+.tag.busy { background: var(--earth-soft); color: var(--earth); }
+.tag.ok { background: var(--leaf-soft); color: var(--leaf); }
+
+/* small print */
+.foot { margin-top: 18px; font-size: 10.5px; line-height: 1.5; color: var(--soft); }
+
+/* soft weather background: a pale wash at the top, gentle drops on rainy days */
+.fx { position: fixed; inset: 0; overflow: hidden; pointer-events: none; z-index: 0; }
+.fx .wash { position: absolute; inset: 0 0 auto 0; height: 420px; }
+.fx.sun .wash { background: radial-gradient(ellipse 520px 300px at 85% 0%, rgba(240,203,114,.35), transparent 70%); }
+.fx.rain .wash { background: radial-gradient(ellipse 600px 320px at 70% 0%, rgba(185,210,230,.55), transparent 72%); }
+/* rain that falls only inside a card: put <div class="rainbox"> first inside a card */
+.rainbox { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 0; border-radius: inherit;
+           background: linear-gradient(180deg, rgba(185,210,230,.35), rgba(185,210,230,0) 70%); }
+.drop { position: absolute; top: -12%; width: 2px; border-radius: 2px;
+        background: linear-gradient(to bottom, rgba(108,147,182,0), rgba(108,147,182,.55)); animation: fall linear infinite; }
+@keyframes fall { from { top: -12%; transform: translateX(0) rotate(10deg); } to { top: 108%; transform: translateX(-40px) rotate(10deg); } }
+@media (prefers-reduced-motion: reduce) { .drop { display: none; } .sky-icon .rays, .sky-icon .drops { animation: none; } }

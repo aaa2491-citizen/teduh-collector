@@ -1,0 +1,113 @@
+"""Tests for advice.py, using made-up data (no database needed).
+Run from the project folder:  python -m unittest discover tests -v"""
+import datetime as dt
+import sys
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+from advice import advise, condition_of, make_range                       # noqa: E402
+from locate import nearest                                                 # noqa: E402
+from fake_data import MIXED_HEAVY, MIXED_RAIN, SUNNY, item                 # noqa: E402
+from teduh_backend.teduh_ridership import RidershipPredictor               # noqa: E402
+
+DAY = "2026-12-08"
+MORNING = dt.datetime(2026, 12, 7, 22, 0, tzinfo=dt.timezone.utc)          # 05:00 WIB on DAY
+MODEL = RidershipPredictor(Path(__file__).resolve().parent.parent / "teduh_backend" / "teduh_ridership_model.json")
+
+
+def run(items, start=None, end=None, now=MORNING, ridership="model"):
+    rid = MODEL.predict(DAY) if ridership == "model" else ridership
+    return advise(items, rid, DAY, start, end, now_utc=now)
+
+
+class Conditions(unittest.TestCase):
+    def test_bmkg_descriptions(self):
+        self.assertEqual(condition_of({"weather_code": "63"}), "heavy")
+        self.assertEqual(condition_of({"weather_description_en": "Thunderstorm"}), "heavy")
+        self.assertEqual(condition_of({"weather_description_id": "Hujan Ringan"}), "rain")
+        self.assertEqual(condition_of({"weather_description_en": "Partly Cloudy"}), "clear")
+        self.assertEqual(condition_of({"weather_description_id": "Berawan Tebal"}), "cloud")
+        self.assertEqual(condition_of({}), "unknown")          # missing never becomes "no rain"
+
+
+class Advice(unittest.TestCase):
+    def test_sunny_day(self):
+        out = run([item("31.74.07.1001", DAY, SUNNY), item("31.73.03.1008", DAY, SUNNY)])
+        s = out["summary"]
+        self.assertEqual(s["headline"], "Sunny at all your places.")
+        self.assertEqual(s["sub"], "No rain forecast at any of your places all day.")
+        self.assertIn("Wear sunblock", [a["text"] for a in s["actions"]])
+        self.assertNotIn("dry everywhere", s["sub"].lower())
+
+    def test_heavy_rain_is_hedged(self):
+        out = run([item("31.74.07.1001", DAY, MIXED_HEAVY)])
+        s = out["summary"]
+        self.assertEqual(s["headline"], "Heavy rain at Melawai around 16:00.")
+        self.assertIn("Heavy rain: watch for flooding", [a["text"] for a in s["actions"]])
+        self.assertTrue(s["sub"].startswith("Best time to go out: 06:00–16:00 WIB"))
+        self.assertEqual(out["places"][0]["story"]["text"], "Sunny until 16:00, then heavy rain until 22:00 WIB.")
+
+    def test_light_rain_no_flood_warning(self):
+        s = run([item("31.74.07.1001", DAY, MIXED_RAIN)])["summary"]
+        self.assertNotIn("Heavy rain: watch for flooding", [a["text"] for a in s["actions"]])
+
+    def test_time_range_uses_nearest_forecast(self):
+        out = run([item("31.74.07.1001", DAY, MIXED_HEAVY)], "15:00", "18:00")
+        chosen = [x["time"] for x in out["places"][0]["slots"] if x["chosen"]]
+        self.assertEqual(chosen, ["16:00", "19:00"])
+        self.assertIn("Go before 16:00", [a["text"] for a in out["summary"]["actions"]])
+        self.assertEqual(make_range("09:30", "09:30")["label"], "09:30")
+
+    def test_missing_forecast_is_not_no_rain(self):
+        codes = SUNNY[:4] + [None] * 4
+        out = run([item("31.74.07.1001", DAY, codes)])
+        self.assertEqual(out["summary"]["sub"], "Best time to go out: 06:00–13:00 WIB, no rain forecast.")
+
+    def test_outside_jakarta_hides_transport(self):
+        s = run([item("51.71.03.1007", DAY, SUNNY)])["summary"]
+        self.assertIsNone(s["transit"])
+        self.assertEqual(s["tz"], "WITA")
+
+    def test_ridership_unavailable_is_not_usual(self):
+        s = run([item("31.74.07.1001", DAY, SUNNY)], ridership=None)["summary"]
+        self.assertEqual(s["transit"]["status"], "unavailable")
+        self.assertNotIn("Take the train or bus", [a["text"] for a in s["actions"]])
+
+    def test_driving_only_when_busier(self):
+        rid = MODEL.predict(DAY)
+        rid["modes"][0]["demand_label"] = "Busier"
+        s = run([item("31.74.07.1001", DAY, SUNNY)], ridership=rid)["summary"]
+        self.assertEqual(s["actions"][0]["text"], "Drive or ride-hail")
+        calm = run([item("31.74.07.1001", DAY, SUNNY)])["summary"]
+        self.assertEqual(calm["actions"][0]["text"], "Take the train or bus")
+
+    def test_weather_error_keeps_other_places(self):
+        out = run([{"adm4": "31.74.07.1001", "status_code": 503, "body": {}}, item("31.73.03.1008", DAY, SUNNY)])
+        self.assertEqual(out["places"][0]["status"], "error")
+        self.assertEqual(out["summary"]["headline"], "Sunny at Kebon Jeruk all day.")
+
+    def test_past_hours_today(self):
+        now = dt.datetime(2026, 12, 8, 10, 0, tzinfo=dt.timezone.utc)      # 17:00 WIB
+        out = run([item("31.74.07.1001", DAY, MIXED_HEAVY)], now=now)
+        self.assertEqual(out["summary"]["headline"], "Heavy rain at Melawai until 22:00.")
+        self.assertEqual(out["summary"]["sub"], "Rain is forecast for the rest of today.")
+
+
+class Location(unittest.TestCase):
+    POINTS = [("31.74.07.1001", -6.2443, 106.8010), ("51.71.03.1007", -8.6783, 115.2631)]
+
+    def test_nearest_village(self):
+        found = nearest(self.POINTS, -6.25, 106.80)
+        self.assertEqual(found["adm4"], "31.74.07.1001")
+        self.assertTrue(found["covered"])
+
+    def test_far_away_is_not_covered(self):
+        found = nearest(self.POINTS, 40.81, -73.96)          # New York
+        self.assertFalse(found["covered"])
+
+
+if __name__ == "__main__":
+    unittest.main()
