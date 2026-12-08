@@ -21,6 +21,9 @@
   .locmsg { margin: 6px 0 0; font-size: 13px; color: var(--soft); }
   .picker .sub b { color: var(--leaf); font-weight: 600; }
 
+  /* a "busier than usual" chip is a caution, so it never gets the green "do this" colour */
+  .actions li.busy, .actions li.busy:first-child { background: #F2CABD; color: #A3452E; border-color: #E8B4A4; }
+
   /* the three choices */
   .steps { display: flex; flex-direction: column; gap: 16px; }
   .step-label { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; color: var(--soft); margin-bottom: 7px; }
@@ -388,7 +391,7 @@
     $('headline').textContent = sum.headline;
     $('story').textContent = sum.sub;
     $('actions').innerHTML = sum.actions.map(function (a) {
-      return '<li>' + (icons[a.icon] || '') + '<span>' + esc(a.text) + '</span></li>'; }).join('');
+      return '<li' + (a.tone === 'busy' ? ' class="busy"' : '') + '>' + (icons[a.icon] || '') + '<span>' + esc(a.text) + '</span></li>'; }).join('');
     $('skyicon').outerHTML = '<span id="skyicon">' + (skies[sum.sky] || skies.dry) + '</span>';
 
     $('cards').innerHTML = places.map(function (p, n) {
@@ -468,7 +471,7 @@
       '<p class="muted" style="font-size:13px;margin-bottom:8px">Compared with a usual ' + esc(t.weekday) + ':</p>' +
       '<div class="modes">' + t.modes.map(function (m) {
         return '<div class="mode" style="background:' + m.colour.bg + ';color:' + m.colour.fg + '">' + (icons[m.mode] || '') +
-               '<span class="pct">' + (m.pct == null ? '–' : (m.pct > 0 ? '+' : '') + Math.round(m.pct) + '%') + '</span>' +
+               '<span class="pct">' + (m.pct == null ? '–' : (Math.round(m.pct) > 0 ? '+' : '') + Math.abs(Math.round(m.pct)) * Math.sign(Math.round(m.pct)) + '%') + '</span>' +
                '<span class="name">' + esc(m.mode) + '</span><span class="st">' + esc(m.label) + '</span></div>';
       }).join('') + '</div>' +
       '<div class="scale"><span>Usual</span><span class="bar" aria-hidden="true"></span><span>Busier</span></div>' ;

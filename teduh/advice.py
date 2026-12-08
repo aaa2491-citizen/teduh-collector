@@ -144,18 +144,22 @@ def nearest(slots, minutes, tie="later"):
 
 
 def mark_slots(place, rng, now_minutes):
-    """Flag each forecast as past / now / chosen (inside the time range the user picked)."""
+    """Flag each forecast as past / now / chosen (counts for the time the user picked).
+
+    One time (e.g. 09:30): the nearest forecast (09:30 -> 10:00).
+    A range (e.g. 10:35-12:35): every forecast whose 3-hour block overlaps it
+    (09:00 covers 09:00-12:00, so it counts), so rain at the start is never missed."""
     slots = place["slots"]
-    lo = hi = None
-    if rng and slots:
-        if rng["single"]:
-            lo = hi = nearest(slots, rng["start_min"])
-        else:   # ties widen the range, so rain at the edges is never missed
-            lo, hi = nearest(slots, rng["start_min"], "earlier"), nearest(slots, rng["end_min"], "later")
+    single = rng["single"] and slots and nearest(slots, rng["start_min"]) if rng else None
     for s in slots:
         s["past"] = now_minutes is not None and s["end"] <= now_minutes
         s["now"] = now_minutes is not None and s["minute"] <= now_minutes < s["end"]
-        s["chosen"] = lo is not None and lo <= s["minute"] <= hi
+        if not rng:
+            s["chosen"] = False
+        elif rng["single"]:
+            s["chosen"] = s["minute"] == single
+        else:
+            s["chosen"] = s["minute"] < rng["end_min"] and s["end"] > rng["start_min"]
 
 
 def look_at(place, rng):
@@ -269,13 +273,18 @@ def transport_advice(ridership, places, date):
                       "label": label, "experimental": m.get("estimate_status") == "experimental",
                       "colour": busy_colour(pct, m.get("label_threshold_pct") or 10)})
     known = [m for m in modes if m["label"] != "Unavailable"]
+    # The chip reports how busy trains and buses are expected to be; the user decides how to travel.
+    # (The model is calendar-based, so it doesn't recommend a car or the train.)
     busier = [m["mode"] for m in known if m["label"] == "Busier"]
     if busier:
         note = f"{join_names(busier)} may be busier than a usual {weekday}."
-        action = {"icon": "car", "text": "Drive or ride-hail"}
+        action = {"icon": busier[0], "text": f"{join_names(busier)} busier than usual", "tone": "busy"}
+    elif known and all(m["label"] == "Quieter" for m in known):
+        note = f"Trains and buses look quieter than a usual {weekday}."
+        action = {"icon": "TransJakarta", "text": "Trains and buses quieter than usual"}
     elif known:
         note = f"Trains and buses look about as busy as a usual {weekday}."
-        action = {"icon": "TransJakarta", "text": "Take the train or bus"}
+        action = {"icon": "TransJakarta", "text": "Trains and buses as busy as usual"}
     else:
         note, action = base["message"], None
     return {**base, "status": "ok" if known else "unavailable", "modes": modes, "action": action, "message": note,

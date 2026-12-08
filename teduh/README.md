@@ -49,15 +49,17 @@ Never commit `.env` or paste the link into chat or screenshots (`.gitignore` alr
 - **Trains and buses** are *experimental daily network-demand estimates*: one number per network per day,
   compared with the same weekday in past data. Not live or hourly crowding; the model doesn't use weather.
   Estimates stop after 31 December 2026 (the model's serving window).
-- **"Drive or ride-hail"** only appears when the model labels at least one network "Busier".
-  Otherwise: "Take the train or bus". No advice when the estimate is unavailable.
+- **The transport chip reports, it doesn't recommend:** "KRL busier than usual" when the model labels a
+  network "Busier", "Trains and buses quieter than usual" when all are "Quieter", otherwise "Trains and
+  buses as busy as usual". The user decides how to travel. No chip when the estimate is unavailable.
 - Outside Jakarta and nearby, weather still shows; the transport section says "Coming soon".
 
 ## Time
 
 - Times are local to each place: WIB (UTC+7), WITA (UTC+8), WIT (UTC+9), from the backend.
-- A picked time uses the nearest BMKG forecast (08:00 uses 07:00, 09:30 uses 10:00). A range widens
-  on ties so rain at the edges isn't missed.
+- One picked time uses the nearest BMKG forecast (08:00 uses 07:00, 09:30 uses 10:00). A time range
+  checks every forecast whose 3-hour block overlaps it (10:35-12:35 checks 09:00 and 12:00), so rain
+  already falling when you leave is never missed.
 - For today, times that have passed are greyed out and never suggested.
 
 ## "Use my location"

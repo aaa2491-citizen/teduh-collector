@@ -82,15 +82,16 @@ class Advice(unittest.TestCase):
     def test_ridership_unavailable_is_not_usual(self):
         s = run([item("31.74.07.1001", DAY, SUNNY)], ridership=None)["summary"]
         self.assertEqual(s["transit"]["status"], "unavailable")
-        self.assertNotIn("Take the train or bus", [a["text"] for a in s["actions"]])
+        self.assertFalse(any("busy" in a["text"] or "quieter" in a["text"] for a in s["actions"]))
 
-    def test_driving_only_when_busier(self):
+    def test_transit_chip_reports_how_busy(self):
         rid = MODEL.predict(DAY)
-        rid["modes"][0]["demand_label"] = "Busier"
+        rid["modes"][2]["demand_label"] = "Busier"                  # KRL
         s = run([item("31.74.07.1001", DAY, SUNNY)], ridership=rid)["summary"]
-        self.assertEqual(s["actions"][0]["text"], "Drive or ride-hail")
+        self.assertEqual(s["actions"][0]["text"], "KRL busier than usual")
         calm = run([item("31.74.07.1001", DAY, SUNNY)])["summary"]
-        self.assertEqual(calm["actions"][0]["text"], "Take the train or bus")
+        self.assertEqual(calm["actions"][0]["text"], "Trains and buses as busy as usual")
+        self.assertFalse(any("Drive" in a["text"] for a in calm["actions"]))
 
     def test_weather_error_keeps_other_places(self):
         out = run([{"adm4": "31.74.07.1001", "status_code": 503, "body": {}}, item("31.73.03.1008", DAY, SUNNY)])
