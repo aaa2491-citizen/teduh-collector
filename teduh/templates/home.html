@@ -410,7 +410,6 @@
       var tags = mixed ? (p.story.wet_first ? tagFor(k) + '<span class="then">then</span>' + tagFor('dry', true)
                                            : tagFor('dry', true) + '<span class="then">then</span>' + tagFor(k))
                        : tagFor(k, L.sunny);
-      if (p.stale) tags += '<span class="tag old">older forecast</span>';
       var grid = ' style="grid-template-columns:repeat(' + cols + ',1fr)"';
       var bars = slots.map(function (x) {
         return '<i class="' + x.kind + (x.chosen ? ' chosen' : '') + (x.past ? ' past' : '') + (x.now ? ' now' : '') +
