@@ -1,0 +1,57 @@
+name: TEDUH Neon archive sync
+on:
+  workflow_run:
+    workflows: ["TEDUH daily collection"]
+    types: [completed]
+    branches: [main]
+  schedule:
+    - cron: "45 19 * * *"
+  workflow_dispatch:
+    inputs:
+      lookback_hours:
+        description: "Hours of MongoDB updates: 48 normal, 336 initial catch-up"
+        default: "48"
+        type: string
+      apply:
+        description: "Write cleaned forecasts to Neon (unchecked = dry run)"
+        default: false
+        type: boolean
+permissions:
+  contents: read
+concurrency:
+  group: teduh-collector
+  cancel-in-progress: false
+jobs:
+  sync:
+    if: >-
+      (github.event_name == 'workflow_dispatch' || vars.NEON_SYNC_ENABLED == 'true') &&
+      (github.event_name != 'workflow_run' || github.event.workflow_run.head_repository.full_name == github.repository)
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install sync dependencies
+        run: python -m pip install -r etl/neon_sync_requirements.txt
+      - name: Run incremental archive sync
+        env:
+          MONGO_URI: ${{ secrets.MONGO_URI }}
+          DATABASE_URL_UNPOOLED: ${{ secrets.NEON_DATABASE_URL_UNPOOLED }}
+          LOOKBACK: ${{ inputs.lookback_hours || '48' }}
+          APPLY: ${{ github.event_name != 'workflow_dispatch' || inputs.apply }}
+        run: |
+          args=(--lookback-hours "$LOOKBACK" --report outputs/neon_sync_report.json)
+          if [ "$APPLY" = "true" ]; then args+=(--apply); fi
+          python etl/sync_neon_archive.py "${args[@]}"
+      - name: Save sync report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: neon-sync-report-${{ github.run_id }}
+          path: outputs/neon_sync_report.json
+          if-no-files-found: warn
+          retention-days: 14
