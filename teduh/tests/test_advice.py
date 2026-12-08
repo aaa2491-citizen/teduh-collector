@@ -57,9 +57,17 @@ class Advice(unittest.TestCase):
     def test_time_range_uses_nearest_forecast(self):
         out = run([item("31.74.07.1001", DAY, MIXED_HEAVY)], "15:00", "18:00")
         chosen = [x["time"] for x in out["places"][0]["slots"] if x["chosen"]]
-        self.assertEqual(chosen, ["16:00", "19:00"])
+        self.assertEqual(chosen, ["13:00", "16:00"])      # 13:00 covers 13-16, 16:00 covers 16-19
         self.assertIn("Go before 16:00", [a["text"] for a in out["summary"]["actions"]])
         self.assertEqual(make_range("09:30", "09:30")["label"], "09:30")
+
+    def test_range_counts_rain_already_falling_at_the_start(self):
+        codes = ["3", "0", "61", "0", "0", "0", "0", "3"]         # rain in the 07:00 forecast (07:00-10:00)
+        out = run([item("31.74.07.1001", DAY, codes)], "09:35", "11:00")
+        chosen = [x["time"] for x in out["places"][0]["slots"] if x["chosen"]]
+        self.assertEqual(chosen, ["07:00", "10:00"])
+        self.assertEqual(out["places"][0]["look"]["sky"], "rain")
+        self.assertIn("Bring an umbrella", [a["text"] for a in out["summary"]["actions"]])
 
     def test_missing_forecast_is_not_no_rain(self):
         codes = SUNNY[:4] + [None] * 4
