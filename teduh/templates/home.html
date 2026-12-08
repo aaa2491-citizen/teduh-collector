@@ -547,6 +547,14 @@
     }).catch(function () { if (mine === loadId) say('We couldn’t reach the app.', 'Is it still running?'); });
   }
 
+  // "Today" means today in Indonesia (WIB). If this tab stays open past midnight in Jakarta,
+  // reload so the day buttons move on; a day that has become yesterday falls back to Today.
+  var TODAY = {{ today.isoformat()|tojson }};
+  function jakartaToday() { return new Date(Date.now() + 7 * 3600 * 1000).toISOString().slice(0, 10); }
+  function checkDay() { if (jakartaToday() !== TODAY) location.reload(); }
+  setInterval(checkDay, 60 * 1000);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) checkDay(); });
+
   renderStops(); showRange(); load();
   var remembered = false;
   try { remembered = localStorage.getItem(LOC_KEY) === '1'; } catch (e) {}

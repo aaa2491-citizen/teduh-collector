@@ -132,7 +132,7 @@ def place_from_weather(item, date):
     temps = [s["temp_c"] for s in slots if s["temp_c"] is not None]
     place.update(slots=slots, temp_max_c=max(temps) if temps else None)
     if not slots:
-        place.update(status="no_forecast", message="No forecast for this day yet.")
+        place.update(status="no_forecast", message="No recent forecast for this place yet. Try again later.")
     return place
 
 
@@ -325,8 +325,10 @@ def advise(weather_items, ridership, date, start=None, end=None, now_utc=None):
     summary = {"tz": tz, "transit": transit, "actions": [], "dry_windows": []}
     if not have:
         missing = [p for p in places if p["status"] == "error"]
-        summary.update(headline="Weather is unavailable right now." if missing else "No forecast for this time yet.",
-                       sub="Try again shortly." if missing else "BMKG forecasts cover the next few days.", sky="none")
+        summary.update(headline="Weather is unavailable right now." if missing else "No recent forecast yet.",
+                       sub="Try again shortly." if missing else
+                       "We don\u2019t have an up-to-date BMKG forecast for " +
+                       ("this place" if len(places) == 1 else "these places") + " on this day yet.", sky="none")
         return {"places": places, "summary": summary, "range": rng}
 
     heavy = [p for p in have if p["look"]["sky"] == "heavy"]
