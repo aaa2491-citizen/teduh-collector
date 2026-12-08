@@ -9,6 +9,7 @@ import psycopg
 from psycopg import sql
 from dotenv import dotenv_values
 from pymongo import MongoClient
+from pymongo.errors import OperationFailure
 import certifi
 from teduh_bmkg_full_etl import transformed_rows,FIELDS
 ROOT=Path(__file__).resolve().parent.parent
@@ -89,7 +90,9 @@ def main():
             if pg.execute('SELECT current_database()').fetchone()[0]!='apan5400-teduh':raise ValueError('Wrong destination database')
             if pg.execute("SELECT to_regclass('teduh.bmkg_archive_slots')").fetchone()[0] is None:raise ValueError('Normalized schema missing')
         with MongoClient(env['MONGO_URI'],tlsCAFile=certifi.where(),serverSelectionTimeoutMS=20000,tz_aware=True) as mongo:
-            cursor=mongo['teduh_raw']['bmkg_forecasts'].find({'last_seen_at':{'$gte':start,'$lte':now}}).sort('last_seen_at',1).batch_size(a.batch_documents)
+            # No server-side sort: Atlas Flex may reject an unindexed sort (code 292).
+            # Timestamp checks in merge() prevent older records overwriting newer ones.
+            cursor=mongo['teduh_raw']['bmkg_forecasts'].find({'last_seen_at':{'$gte':start,'$lte':now}}).batch_size(a.batch_documents)
             if a.limit_documents:cursor=cursor.limit(a.limit_documents)
             rows=[];docs=0;latest=None
             for doc in cursor:
@@ -104,6 +107,9 @@ def main():
     except Exception as exc:
         report['status']='failed';report['error_type']=type(exc).__name__
         if isinstance(exc,psycopg.Error):report['sqlstate']=exc.sqlstate
+        if isinstance(exc,OperationFailure):
+            report['mongo_error_code']=exc.code
+            report['mongo_error_name']=(exc.details or {}).get('codeName')
     finally:
         if pg:pg.close()
     if 'rows_written' in counts:counts['cleaner_rows_yielded']=counts.pop('rows_written')
