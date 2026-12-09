@@ -354,13 +354,35 @@ def advise(weather_items, ridership, date, start=None, end=None, now_utc=None):
     def names(ps):
         return join_names([p["name"] for p in ps]) if len(ps) <= 2 else f"{len(ps)} of your places"
 
-    def when(ps):
+    def rain_span(ps, kinds):
+        """When the rain falls inside the chosen range: ' from 13:00' or ' from 13:00 to 15:00'.
+        Never the range itself, which would read as 'it rains the whole time'."""
+        starts, ends = [], []
+        for p in ps:
+            wet = [s for s in p["slots"] if s["chosen"] and s["kind"] in kinds]
+            if not wet:
+                continue
+            first = wet[0]
+            end = first["end"]
+            for s in p["slots"]:                    # follow the rain forward to the first dry forecast
+                if s["minute"] == end and s["kind"] in WET:
+                    end = s["end"]
+            starts.append(max(first["minute"], rng["start_min"]))
+            ends.append(min(end, rng["end_min"]))
+        if not starts:
+            return at
+        a, b = min(starts), max(ends)
+        return f" from {fmt_clock(a)}" + (f" to {fmt_clock(b)}" if b < rng["end_min"] else "")
+
+    def when(ps, kinds=WET):
         look = ps[0]["look"]
+        if rng is not None and not rng["single"]:
+            return rain_span(ps, kinds)
         return at or (f" until {look['until']}" if look["until"] else f" around {look['at']}" if look["at"] else "")
 
     dry_word = "Sunny" if sunny else "Cloudy, no rain" if cloudy else "No rain forecast"
     if heavy:
-        headline = f"Heavy rain at {names(heavy)}{when(heavy)}."
+        headline = f"Heavy rain at {names(heavy)}{when(heavy, ('heavy',))}."
     elif rainy:
         headline = f"Rain at {names(rainy)}{when(rainy)}."
     elif unclear:
@@ -373,7 +395,14 @@ def advise(weather_items, ridership, date, start=None, end=None, now_utc=None):
         headline = dry_word + f" at all your places{at}."
 
     spans = no_rain_windows(have, not_before)
-    windows = [f"now until {fmt_clock(b)}" if a == not_before else f"{fmt_clock(a)}–{fmt_clock(b)}" for a, b in spans]
+    show, outside = spans, False
+    if rng is not None and not rng["single"] and rainy:
+        # rain inside the chosen time: suggest the dry part of THAT time, not of the whole day
+        inside = [(max(a, rng["start_min"]), min(b, rng["end_min"])) for a, b in spans]
+        inside = [(a, b) for a, b in inside if b - a >= min(60, rng["end_min"] - rng["start_min"])]
+        show = inside or spans
+        outside = not inside
+    windows = [f"now until {fmt_clock(b)}" if a == not_before else f"{fmt_clock(a)}–{fmt_clock(b)}" for a, b in show]
     where = "" if len(have) == 1 else " at any of your places" if len(have) == len(places) else f" at {names(have)}"
     suffix = f" {tz}" if tz != "local time" else " local time"
     day_lo, day_hi = DAY_HOURS[0] * 60, DAY_HOURS[1] * 60
@@ -384,6 +413,8 @@ def advise(weather_items, ridership, date, start=None, end=None, now_utc=None):
         sub = f"No rain forecast{where} all day."
     elif late and spans == [(not_before, day_hi)]:
         sub = f"No rain forecast{where} for the rest of the day."
+    elif windows and outside:
+        sub = f"Rain is forecast for all of your time. No rain forecast {' or '.join(windows)}{suffix}."
     elif windows:
         sub = f"Best time to go out: {' or '.join(windows)}{suffix}, no rain forecast."
     elif late:

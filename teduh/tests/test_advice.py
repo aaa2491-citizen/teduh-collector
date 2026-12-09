@@ -82,6 +82,23 @@ class Advice(unittest.TestCase):
         self.assertEqual(out["places"][0]["look"]["sky"], "rain")
         self.assertIn("Bring an umbrella", [a["text"] for a in out["summary"]["actions"]])
 
+    def test_range_headline_says_when_rain_starts(self):
+        # the user picks 07:45-16:00; rain only in the 13:00 forecast (13:00-16:00)
+        codes = ["3", "0", "0", "0", "61", "0", "0", "3"]
+        s = run([item("31.74.07.1001", DAY, codes)], "07:45", "16:00")["summary"]
+        self.assertEqual(s["headline"], "Rain at Melawai from 13:00.")              # not "from 07:45 to 16:00"
+        self.assertEqual(s["sub"], "Best time to go out: 07:45–13:00 WIB, no rain forecast.")   # inside the range
+        self.assertIn("Go before 13:00", [a["text"] for a in s["actions"]])
+        # rain that stops before the range ends gets an end time too
+        codes = ["3", "0", "0", "61", "0", "0", "0", "3"]                      # rain 10:00-13:00
+        s = run([item("31.74.07.1001", DAY, codes)], "07:45", "16:00")["summary"]
+        self.assertEqual(s["headline"], "Rain at Melawai from 10:00 to 13:00.")
+        self.assertEqual(s["sub"], "Best time to go out: 07:45–10:00 or 13:00–16:00 WIB, no rain forecast.")
+        # rain for the whole range: say so, then point to the dry times of the day
+        s = run([item("31.74.07.1001", DAY, codes)], "10:00", "13:00")["summary"]
+        self.assertEqual(s["headline"], "Rain at Melawai from 10:00.")
+        self.assertTrue(s["sub"].startswith("Rain is forecast for all of your time."))
+
     def test_missing_forecast_is_not_no_rain(self):
         codes = SUNNY[:4] + [None] * 4
         out = run([item("31.74.07.1001", DAY, codes)])

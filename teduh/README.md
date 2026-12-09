@@ -60,6 +60,8 @@ Never commit `.env` or paste the link into chat or screenshots (`.gitignore` alr
 - One picked time uses the nearest BMKG forecast (08:00 uses 07:00, 09:30 uses 10:00). A time range
   checks every forecast whose 3-hour block overlaps it (10:35-12:35 checks 09:00 and 12:00), so rain
   already falling when you leave is never missed.
+- With a time range, the headline says when rain starts inside it ("Rain at Cawang from 13:00"),
+  never the range itself, and the best time to go out stays inside the range when it can.
 - For today, times that have passed are greyed out and never suggested.
 
 ## "Use my location"
