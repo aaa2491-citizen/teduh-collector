@@ -20,8 +20,8 @@ MAX_PLACES = 5
 # BMKG weather codes. The descriptions are checked too, in case a code is missing.
 HEAVY_CODES = {"63", "65", "95", "97"}          # heavy rain, thunderstorm
 RAIN_CODES = {"60", "61", "80", "81", "82"}     # light rain, rain, showers
-CLEAR_CODES = {"0", "1", "100", "101"}          # clear skies, partly cloudy (mostly sunny)
-CLOUD_CODES = {"2", "3", "4", "5", "10", "45", "102", "103", "104"}   # cloudy, overcast, haze, smoke, fog
+CLEAR_CODES = {"0", "1", "2", "100", "101", "102"}   # clear skies (Cerah), partly cloudy (Cerah Berawan)
+CLOUD_CODES = {"3", "4", "5", "10", "45", "103", "104"}   # mostly cloudy (Berawan), overcast, haze, smoke, fog
 
 HEAVY_WORDS = ("heavy", "lebat", "thunder", "petir", "storm")
 RAIN_WORDS = ("rain", "hujan", "shower", "drizzle", "gerimis")
@@ -167,10 +167,10 @@ def look_at(place, rng):
     or in the rest of the day. If the rain has already started, say when it ends."""
     slots = place["slots"]
     if not slots:
-        return {"sky": "none", "at": None, "until": None, "sunny": False}
+        return {"sky": "none", "at": None, "until": None, "sunny": False, "cloudy": False}
     pool = [s for s in slots if s["chosen"]] if rng else ([s for s in slots if not s["past"]] or slots)
     if not pool:
-        return {"sky": "none", "at": None, "until": None, "sunny": False}
+        return {"sky": "none", "at": None, "until": None, "sunny": False, "cloudy": False}
     worst = max(pool, key=lambda s: (RANK.get(s["kind"], 0), -s["minute"]))
     rank = RANK.get(worst["kind"], 0)
     sky = worst["kind"] if rank >= 2 else "unknown" if rank == 1 else "dry"
@@ -182,7 +182,8 @@ def look_at(place, rng):
                 end = s["end"]
         until = fmt_clock(end)
     sunny = sky == "dry" and any(s["kind"] == "sun" for s in pool)
-    return {"sky": sky, "at": worst["time"] if sky in WET else None, "until": until, "sunny": sunny}
+    cloudy = sky == "dry" and not sunny and any(s["kind"] == "cloud" for s in pool)   # clear nights stay "no rain"
+    return {"sky": sky, "at": worst["time"] if sky in WET else None, "until": until, "sunny": sunny, "cloudy": cloudy}
 
 
 def story_of(place):
@@ -195,12 +196,14 @@ def story_of(place):
         if parts and parts[-1]["group"] == group:
             p = parts[-1]
             p["end"] = s["end"]; p["heavy"] |= s["kind"] == "heavy"; p["sun"] |= s["kind"] == "sun"
+            p["cloud"] |= s["kind"] == "cloud"
         else:
-            parts.append({"group": group, "end": s["end"], "heavy": s["kind"] == "heavy", "sun": s["kind"] == "sun"})
+            parts.append({"group": group, "end": s["end"], "heavy": s["kind"] == "heavy", "sun": s["kind"] == "sun",
+                          "cloud": s["kind"] == "cloud"})
     if len(parts) < 2:
         return None
     names = {"wet": lambda p: "heavy rain" if p["heavy"] else "rain",
-             "dry": lambda p: "sunny" if p["sun"] else "no rain",
+             "dry": lambda p: "sunny" if p["sun"] else "cloudy" if p["cloud"] else "no rain",
              "unknown": lambda p: "no forecast"}
     text = ", ".join(("then " if n else "") + names[p["group"]](p) + " until " + fmt_clock(p["end"])
                      for n, p in enumerate(parts[:3]))
@@ -344,6 +347,7 @@ def advise(weather_items, ridership, date, start=None, end=None, now_utc=None):
     rainy = [p for p in have if p["look"]["sky"] in WET]
     unclear = [p for p in have if p["look"]["sky"] == "unknown"]
     sunny = all(p["look"]["sunny"] for p in have)
+    cloudy = all(p["look"]["cloudy"] for p in have)
     single = len(places) == 1
     at = "" if rng is None else (f" at {rng['start']}" if rng["single"] else f" from {rng['start']} to {rng['end']}")
 
@@ -354,6 +358,7 @@ def advise(weather_items, ridership, date, start=None, end=None, now_utc=None):
         look = ps[0]["look"]
         return at or (f" until {look['until']}" if look["until"] else f" around {look['at']}" if look["at"] else "")
 
+    dry_word = "Sunny" if sunny else "Cloudy, no rain" if cloudy else "No rain forecast"
     if heavy:
         headline = f"Heavy rain at {names(heavy)}{when(heavy)}."
     elif rainy:
@@ -361,11 +366,11 @@ def advise(weather_items, ridership, date, start=None, end=None, now_utc=None):
     elif unclear:
         headline = f"Forecast unclear at {names(unclear)}{at}."
     elif single or len(have) == 1:
-        headline = ("Sunny" if sunny else "No rain forecast") + f" at {have[0]['name']}{at or ' all day'}."
+        headline = dry_word + f" at {have[0]['name']}{at or ' all day'}."
     elif len(have) < len(places):          # some places failed to load: never say "all"
-        headline = ("Sunny" if sunny else "No rain forecast") + f" at {names(have)}{at}."
+        headline = dry_word + f" at {names(have)}{at}."
     else:
-        headline = ("Sunny" if sunny else "No rain forecast") + f" at all your places{at}."
+        headline = dry_word + f" at all your places{at}."
 
     spans = no_rain_windows(have, not_before)
     windows = [f"now until {fmt_clock(b)}" if a == not_before else f"{fmt_clock(a)}–{fmt_clock(b)}" for a, b in spans]

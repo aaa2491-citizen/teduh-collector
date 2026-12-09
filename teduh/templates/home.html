@@ -379,8 +379,8 @@
 
   // ---- results
   var word = { dry: 'no rain', rain: 'rain', heavy: 'heavy rain', unknown: 'unclear', none: 'no forecast' };
-  function tagFor(k, sunny) {
-    if (k === 'dry') return sunny ? '<span class="tag dry">sunny</span>' : '<span class="tag dry">no rain</span>';
+  function tagFor(k, sunny, cloudy) {
+    if (k === 'dry') return sunny ? '<span class="tag dry">sunny</span>' : cloudy ? '<span class="tag plain">cloudy</span>' : '<span class="tag dry">no rain</span>';
     if (k === 'heavy' || k === 'rain') return '<span class="tag ' + k + '">' + word[k] + '</span>';
     return '<span class="tag plain">' + word[k] + '</span>';
   }
@@ -405,14 +405,14 @@
       }
       var mixed = p.story && p.story.mixed && !rng;
       var note;
-      if (rng) note = rng.label + ' ' + p.tz + ': ' + (k === 'dry' ? (L.sunny ? 'sunny.' : 'no rain forecast.') : k === 'unknown' ? 'forecast unclear.' : word[k] + '.');
+      if (rng) note = rng.label + ' ' + p.tz + ': ' + (k === 'dry' ? (L.sunny ? 'sunny.' : L.cloudy ? 'cloudy, no rain.' : 'no rain forecast.') : k === 'unknown' ? 'forecast unclear.' : word[k] + '.');
       else if (p.story) note = p.story.text;
       else if (k === 'heavy' || k === 'rain') note = (k === 'heavy' ? 'Heavy rain ' : 'Rain ') + (L.until ? 'until ' + L.until : 'around ' + L.at) + ' ' + p.tz + '.';
       else if (k === 'unknown') note = 'Part of the forecast is unclear. Check again later.';
-      else note = (L.sunny ? 'Sunny' : 'No rain forecast') + (slots.some(function (x) { return x.past; }) ? ' for the rest of the day.' : ' all day.');
+      else note = (L.sunny ? 'Sunny' : L.cloudy ? 'Cloudy, no rain' : 'No rain forecast') + (slots.some(function (x) { return x.past; }) ? ' for the rest of the day.' : ' all day.');
       var tags = mixed ? (p.story.wet_first ? tagFor(k) + '<span class="then">then</span>' + tagFor('dry', true)
                                            : tagFor('dry', true) + '<span class="then">then</span>' + tagFor(k))
-                       : tagFor(k, L.sunny);
+                       : tagFor(k, L.sunny, L.cloudy);
       var grid = ' style="grid-template-columns:repeat(' + cols + ',1fr)"';
       var bars = slots.map(function (x) {
         return '<i class="' + x.kind + (x.chosen ? ' chosen' : '') + (x.past ? ' past' : '') + (x.now ? ' now' : '') +

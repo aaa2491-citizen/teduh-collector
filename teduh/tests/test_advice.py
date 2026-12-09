@@ -31,6 +31,9 @@ class Conditions(unittest.TestCase):
         self.assertEqual(condition_of({"weather_description_en": "Partly Cloudy"}), "clear")
         self.assertEqual(condition_of({"weather_description_id": "Berawan Tebal"}), "cloud")
         self.assertEqual(condition_of({}), "unknown")          # missing never becomes "no rain"
+        # BMKG codes 1 and 2 are both "Cerah Berawan / Partly Cloudy": sunny in daylight
+        self.assertEqual(condition_of({"weather_code": "2", "weather_description_id": "Cerah Berawan"}), "clear")
+        self.assertEqual(condition_of({"weather_code": "3", "weather_description_id": "Berawan"}), "cloud")
 
 
 class Advice(unittest.TestCase):
@@ -41,6 +44,16 @@ class Advice(unittest.TestCase):
         self.assertEqual(s["sub"], "No rain forecast at any of your places all day.")
         self.assertIn("Wear sunblock", [a["text"] for a in s["actions"]])
         self.assertNotIn("dry everywhere", s["sub"].lower())
+
+    def test_cloudy_day_says_cloudy(self):
+        cloudy = ["3", "3", "3", "4", "3", "3", "3", "3"]           # Berawan / Berawan Tebal all day
+        out = run([item("31.74.07.1001", DAY, cloudy)])
+        self.assertEqual(out["summary"]["headline"], "Cloudy, no rain at Melawai all day.")
+        self.assertTrue(out["places"][0]["look"]["cloudy"])
+        self.assertNotIn("Wear sunblock", [a["text"] for a in out["summary"]["actions"]])
+        night = ["0", "0", "3", "3", "3", "3", "0", "0"]
+        out = run([item("31.74.07.1001", DAY, night)], "19:00", "22:00")      # clear at night: not "cloudy"
+        self.assertEqual(out["summary"]["headline"], "No rain forecast at Melawai from 19:00 to 22:00.")
 
     def test_heavy_rain_is_hedged(self):
         out = run([item("31.74.07.1001", DAY, MIXED_HEAVY)])
